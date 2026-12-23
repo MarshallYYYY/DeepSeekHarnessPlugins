@@ -65,11 +65,13 @@ window.__ModuleLoader__.load({
       .dsh-ts-float {
         position: fixed;
         z-index: 80;
+        pointer-events: auto;
       }
 
       .dsh-ts-size {
         position: fixed;
         z-index: 80;
+        pointer-events: auto;
         box-sizing: border-box;
         height: 22px;
         padding: 0 8px;
@@ -97,6 +99,7 @@ window.__ModuleLoader__.load({
 
       .dsh-ts-switch {
         display: inline-flex;
+        pointer-events: auto;
         align-items: center;
         gap: 7px;
         height: 24px;
@@ -433,6 +436,7 @@ window.__ModuleLoader__.load({
 
     function sameBox(left, right) {
       return Math.abs(left.top - right.top) < 0.5
+        && Math.abs(left.left - right.left) < 0.5
         && Math.abs(left.right - right.right) < 0.5
         && Math.abs(left.height - right.height) < 0.5
         && left.visible === right.visible;
@@ -508,7 +512,8 @@ window.__ModuleLoader__.load({
 
       if (!enabled) {
         // Closed: the switch is a standalone pill just above the bars, and the
-        // size control sits just below them. Both share the rail's right edge.
+        // size control sits just below them. The rail is anchored on the left,
+        // so both controls align to the rail's left edge.
         const top = Math.min(
           Math.max(8, view.box.top - 34),
           Math.max(8, viewportHeight - 32),
@@ -524,7 +529,7 @@ window.__ModuleLoader__.load({
             'div',
             {
               className: 'dsh-ts-float',
-              style: { top, right: view.box.right },
+              style: { top, left: view.box.left },
             },
             h(SummarySwitch, {
               tr,
@@ -537,7 +542,7 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'dsh-ts-size',
-              style: { top: sizeTop, right: view.box.right },
+              style: { top: sizeTop, left: view.box.left },
               title: view.largeMarks ? tr('largeToOriginal') : tr('largeToLarge'),
               'aria-label': view.largeMarks ? tr('largeToOriginal') : tr('largeToLarge'),
               'aria-pressed': view.largeMarks ? 'true' : 'false',
@@ -548,9 +553,10 @@ window.__ModuleLoader__.load({
         );
       }
 
-      // Open: the panel is vertically centred on the bar rail and right-aligned
-      // to the rail's right edge. The switch lives in the panel header, so the
-      // panel is not anchored underneath the switch.
+      // Open: the rail is anchored to the left of the conversation, so the
+      // summary panel opens to its right while staying vertically centred on
+      // the rail. The switch lives in the panel header, so the panel is not
+      // anchored underneath the switch.
       const maxHeight = Math.max(180, Math.round(viewportHeight * 0.7));
       const half = maxHeight / 2;
       const railCenter = view.box.top + view.box.height / 2;
@@ -558,18 +564,22 @@ window.__ModuleLoader__.load({
         Math.max(railCenter, half + 8),
         viewportHeight - half - 8,
       );
+      const left = Math.max(
+        8,
+        Math.min(view.box.right + 8, window.innerWidth - 280 - 8),
+      );
 
       return h(TurnSummaryPanel, {
         tr,
         view,
         maxHeight,
         center,
-        right: view.box.right,
+        left,
         onClose: toggle,
       });
     }
 
-    function TurnSummaryPanel({ tr, view, maxHeight, center, right, onClose }) {
+    function TurnSummaryPanel({ tr, view, maxHeight, center, left, onClose }) {
       const [editing, setEditing] = React.useState(null);
       const [draft, setDraft] = React.useState('');
       const skipBlur = React.useRef(false);
@@ -646,7 +656,7 @@ window.__ModuleLoader__.load({
           className: 'dsh-ts-panel',
           style: {
             top: center,
-            right,
+            left,
             maxHeight,
             transform: 'translateY(-50%)',
           },
@@ -786,7 +796,8 @@ window.__ModuleLoader__.load({
           const rect = rail.getBoundingClientRect();
           const next = {
             top: rect.top,
-            right: Math.max(8, window.innerWidth - rect.right),
+            left: rect.left,
+            right: rect.right,
             height: Math.max(0, rect.height),
             visible: rect.width > 0 && rect.height > 0,
           };
